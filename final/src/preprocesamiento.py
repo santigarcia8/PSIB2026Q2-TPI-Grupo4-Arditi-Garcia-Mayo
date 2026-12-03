@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import ndimage
 from skimage import measure
-from skimage.restoration import denoise_nl_means
+from skimage.restoration import denoise_nl_means, rolling_ball
 
 from src import carga, visualizacion
 
@@ -14,8 +14,7 @@ TAM_ROI = 15               # lado de la ventana lisa donde se mide el ruido
 TAM_PARCHE = 5
 DISTANCIA_BUSQUEDA = 6
 FACTOR_H = 2
-CORTE_FOURIER = 0.01       # ciclos/píxel: variaciones de 100 píxeles o más (escala del sombreado del pocillo)
-GANANCIA_BAJAS = 0.5       # las frecuencias más bajas se atenúan a la mitad
+RADIO_BOLA = 200
 PERCENTILES_CONTRASTE = (0.5, 99.5)  # rango del pocillo que se lleva a [0, 1]
 
 
@@ -109,26 +108,15 @@ def filtro_nlm(imagen, varianza_ruido):
 # Paso 3: corrección de iluminación
 # ---------------------------------------------------------------------------
 
-def corregir_iluminacion(imagen, mascara, corte=CORTE_FOURIER, ganancia_bajas=GANANCIA_BAJAS):
-    """
-    Pasa-altos gaussiano en el dominio de Fourier. El sombreado del pocillo cambia lento, así que vive en las
-    frecuencias bajas; las membranas y la textura, en las altas. Pasos:
-      1. Afuera del pocillo se rellena con la media de adentro, para que el salto en el borde no genere
-         oscilaciones (ringing) al filtrar.
-      2. FFT 2D y se multiplica por
-             H(D) = g + (1 - g) · (1 - exp(-D² / (2·corte²)))
-         donde D es la distancia al centro del espectro (la frecuencia) y g = ganancia_bajas. En D = 0 vale g
-         (0,5: el sombreado se atenúa a la mitad, sin borrar el brillo medio) y lejos del centro vale 1
-         (los detalles quedan igual, sin amplificar el ruido).
-      3. FFT inversa (parte real).
-    Devuelve la imagen corregida, sin reescalar (eso lo hace estirar_contraste).
-    """
+def iluminacion_rolling_ball(imagen, mascara, radio=RADIO_BOLA):
+    #Afuera del pocillo se rellena con la media de adentro, para que la zona negra no afecte el borde
     relleno = np.where(mascara, imagen, imagen[mascara].mean())
-    frec_filas = np.fft.fftfreq(imagen.shape[0])[:, None]
-    frec_cols = np.fft.fftfreq(imagen.shape[1])[None, :]
-    distancia2 = frec_filas ** 2 + frec_cols ** 2
-    filtro = ganancia_bajas + (1 - ganancia_bajas) * (1 - np.exp(-distancia2 / (2 * corte ** 2)))
-    return np.real(np.fft.ifft2(filtro * np.fft.fft2(relleno)))
+
+    #Fondo estimado. Se pasa a escala 0-255 porque el radio también actúa sobre la intensidad
+    fondo = rolling_ball(relleno * 255, radius=radio) / 255
+
+    #Se resta el fondo y se suma un gris base constante
+    return relleno - fondo + fondo[mascara].mean()
 
 
 # ---------------------------------------------------------------------------
@@ -162,7 +150,7 @@ def preprocesar_con_pasos(imagen):
     mascara, circulo = mascara_pocillo(imagen)
     varianza_ruido = estimar_varianza_ruido(imagen, mascara)
     sin_ruido = filtro_nlm(imagen, varianza_ruido)
-    iluminacion_pareja = corregir_iluminacion(sin_ruido, mascara)
+    iluminacion_pareja = iluminacion_rolling_ball(sin_ruido, mascara, radio=RADIO_BOLA)
     final = estirar_contraste(iluminacion_pareja, mascara)
     return {"mascara": mascara, "circulo": circulo, "varianza_ruido": varianza_ruido,
             "NLM": sin_ruido, "iluminacion": iluminacion_pareja, "final": final}
@@ -211,7 +199,7 @@ def mostrar_preprocesamiento(imagen, pasos, nombre):
         pasos["final"],
     ]
     titulos = ["Original", "1. Máscara del pocillo", "2. Ruido (NLM)",
-               "3. Iluminación (pasa-altos)", "4. Contraste: preprocesada"]
+               "3. Iluminación (Rolling Ball)", "4. Contraste: preprocesada"]
     fig = visualizacion.mostrar_pasos(imagenes, titulos, f"Preprocesamiento de {nombre}")
     return visualizacion.guardar_figura(fig, "preprocesamiento", nombre)
 
