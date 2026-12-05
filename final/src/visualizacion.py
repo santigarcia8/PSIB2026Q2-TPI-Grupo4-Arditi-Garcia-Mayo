@@ -2,7 +2,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-CARPETA_RESULTADOS = Path("resultados")
+CARPETA_RESULTADOS = Path(__file__).resolve().parent.parent / "resultados"
 
 
 def mostrar_pasos(imagenes, titulos, titulo_general=""):

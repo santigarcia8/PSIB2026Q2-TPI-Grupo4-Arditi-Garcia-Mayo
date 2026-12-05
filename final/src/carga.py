@@ -11,7 +11,7 @@ CELULAS_POR_ESTADIO = {"2cell": 2, "4cell": 4, "8cell": 8}
 
 # Carpeta con la muestra de trabajo (unas 10 imágenes): 3 de 2 células, 3 de 4 y 4 de 8.
 # Estructura: muestra/<estadio>/<archivo>.png. El origen de cada imagen en el dataset está en muestra/origen.txt.
-CARPETA_MUESTRA = "muestra"
+CARPETA_MUESTRA = Path(__file__).resolve().parent.parent / "muestra"
 
 
 def a_gris(imagen):
