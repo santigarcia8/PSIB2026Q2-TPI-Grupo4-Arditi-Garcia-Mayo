@@ -5,6 +5,7 @@ import numpy as np
 from scipy import ndimage
 from skimage import measure
 from skimage.restoration import denoise_nl_means, rolling_ball
+from skimage.transform import rescale, resize
 
 from src import carga, visualizacion
 
@@ -15,6 +16,7 @@ TAM_PARCHE = 5
 DISTANCIA_BUSQUEDA = 6
 FACTOR_H = 2
 RADIO_BOLA = 200
+FACTOR_REDUCCION = 4       # el fondo se estima sobre la imagen achicada 4 veces (cambia lento: no necesita detalle)
 PERCENTILES_CONTRASTE = (0.5, 99.5)  # rango del pocillo que se lleva a [0, 1]
 
 
@@ -112,8 +114,12 @@ def iluminacion_rolling_ball(imagen, mascara, radio=RADIO_BOLA):
     #Afuera del pocillo se rellena con la media de adentro, para que la zona negra no afecte el borde
     relleno = np.where(mascara, imagen, imagen[mascara].mean())
 
-    #Fondo estimado. Se pasa a escala 0-255 porque el radio también actúa sobre la intensidad
-    fondo = rolling_ball(relleno * 255, radius=radio) / 255
+    #Fondo estimado sobre la imagen achicada FACTOR_REDUCCION veces (y con el radio achicado igual):
+    #el sombreado es de baja frecuencia, así que se estima igual de bien y es ~250 veces más rápido.
+    #Después se vuelve a agrandar al tamaño original. Se pasa a escala 0-255 porque el radio también actúa sobre la intensidad
+    chica = rescale(relleno, 1 / FACTOR_REDUCCION, anti_aliasing=True)
+    fondo_chico = rolling_ball(chica * 255, radius=radio / FACTOR_REDUCCION) / 255
+    fondo = resize(fondo_chico, imagen.shape, order=1)
 
     #Se resta el fondo y se suma un gris base constante
     return relleno - fondo + fondo[mascara].mean()
