@@ -1,8 +1,8 @@
-#Modelo propio de Machine Learning (Random Forest) para clasificar el estadío del embrión (2 vs 4 células).
+#Modelo propio de Machine Learning (Random Forest) para clasificar el estadío del embrión
 
 #Flujo para cada imagen del dataset HumanEmbryo2.0 (Zenodo 14253170):
 # 1. carga.cargar_imagen()             -> gris, float en [0, 1]
-#   2. preprocesamiento.preprocesar()    -> máscara del pocillo, NLM, Rolling Ball y contraste (lo del repo)
+#   2. preprocesamiento.preprocesar()    -> máscara del pocillo, NLM, Rolling Ball y contraste
 #   3. extraer_caracteristicas()         -> vector de números que describe la imagen:
 #      Todo se mide SOLO DENTRO DEL EMBRIÓN, segmentado con segmentacion.embrion_watershed (Otsu + Watershed):
 #        - Forma del embrión (área relativa al pocillo, circularidad, solidez, excentricidad)
@@ -14,7 +14,6 @@
 #      Se guarda en modelos/random_forest_2vs4.joblib.
 
 #Este archivo solo ENTRENA (con las imágenes de train)
-#El dataset tiene que estar en ../data/HumanEmbryo2.0/<clase>/<train|test>/*.png (o cambiar CARPETA_DATOS).
 
 import time #para medir cuanto tarda
 from pathlib import Path
@@ -37,9 +36,9 @@ CARPETA_FINAL = Path(__file__).resolve().parent.parent   # este archivo está en
 CARPETA_DATOS = CARPETA_FINAL.parent / "data" / "HumanEmbryo2.0"
 CARPETA_RESULTADOS = CARPETA_FINAL / "resultados" / "ml"
 CARPETA_MODELOS = CARPETA_FINAL / "modelos"
-RUTA_MODELO = CARPETA_MODELOS / "random_forest_2vs4.joblib" #donde se guarda el modelo entrenado
+RUTA_MODELO = CARPETA_MODELOS / "random_forest_2_4_8.joblib" #donde se guarda el modelo entrenado
 
-CLASES = ["2cell", "4cell"]      # mismas clases que la ResNet50
+CLASES = ["2cell", "4cell", "8cell"]      # mismas clases que la ResNet50
 SEMILLA = 42 #fija al azar, asi cada corrida da exactamente lo mismo. Cualquier numero fijo sirve, usamos 42 porque es el que usamos en la CNN
 
 NIVELES_GLCM = 16  #justificado en el TP, 32 es mucho y 8 es poco

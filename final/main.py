@@ -10,5 +10,5 @@ if __name__ == "__main__":
 
     # Clasificación del estadío con el modelo propio (Random Forest entrenado en modelos/entrenar_ml.py):
     # test con todas las imágenes de test + clasificación de una imagen elegida
-    # clasificacion_rf.etapa_clasificacion_rf()
+    clasificacion_rf.etapa_clasificacion_rf()
     print("\nFin del programa.")

@@ -1,7 +1,3 @@
-#Este archivo es el test del modelo con random forest
-#No entrena nada, no modifica el modelo y no usa las imagenes del train
-#recibe el random forest ya entrenado, le aplica las 200 imagenes de test, mide que tan bien le fue y te deja ver cada imagen
-
 import random #Para mezclar las imagenes de test y elegir una al azar
 import joblib #carga el modelo de entrenar
 import matplotlib.pyplot as plt
@@ -91,8 +87,7 @@ def mostrar_metricas(resultados, clases):
    
     print(f"Matriz de confusión guardada en {ruta}")
     print(f"Predicción de cada imagen guardada en {entrenar_ml.CARPETA_RESULTADOS / 'predicciones_test.csv'}")
-    print("(cerrá la ventana de la figura para seguir)")
-    plt.show()
+    plt.close(fig)
 
 
 def mostrar_imagen(fila, clases):
@@ -124,8 +119,7 @@ def mostrar_imagen(fila, clases):
     nombre = fila["archivo"].replace("/", "_").replace("\\", "_")
     ruta_figura = visualizacion.guardar_figura(fig, "clasificacion_rf", nombre)
     print(f"  Figura guardada en {ruta_figura}")
-    print("  (cerrá la ventana de la figura para seguir)")
-    plt.show()
+    plt.close(fig)
 
 
 def etapa_clasificacion_rf():
@@ -145,8 +139,8 @@ def etapa_clasificacion_rf():
     n = len(resultados)
     while True:
         respuesta = input(f"\nElegí qué imagen ver (1 a {n}), 'a' para una al azar, "
-                          f"'e' para ver los errores o 'q' para salir: ").strip().lower()
-        if respuesta == "q":
+                          f"'e' para ver los errores o presioná enter para salir: ").strip().lower()
+        if respuesta == "":
             break
         if respuesta == "e":
             errores = resultados[~resultados["acierto"]]
