@@ -92,7 +92,8 @@ def mostrar_metricas(resultados, clases):
 
 def mostrar_imagen(fila, clases):
     #Muestra una de las imágenes de test ya clasificadas: la preprocesada y la salida del modelo.
-    ruta = entrenar_ml.CARPETA_DATOS / fila["archivo"] #se toma la imagen de la tabla
+    relativa = str(fila["archivo"]).replace("\\", "/")   # por si el CSV se generó en Windows
+    ruta = entrenar_ml.CARPETA_DATOS / relativa
     imagen_pre, _ = preprocesamiento.preprocesar(carga.cargar_imagen(ruta)) #sí hace falta preprocesarla para este caso, no se puede mandar la original
     probabilidades = [fila[f"P({clase})"] for clase in clases]
     resultado = "ACIERTO" if fila["acierto"] else "ERROR"
