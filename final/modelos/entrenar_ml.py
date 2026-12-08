@@ -1,20 +1,4 @@
-#Modelo propio de Machine Learning (Random Forest) para clasificar el estadío del embrión
-
-#Flujo para cada imagen del dataset HumanEmbryo2.0 (Zenodo 14253170):
-# 1. carga.cargar_imagen()             -> gris, float en [0, 1]
-#   2. preprocesamiento.preprocesar()    -> máscara del pocillo, NLM, Rolling Ball y contraste
-#   3. extraer_caracteristicas()         -> vector de números que describe la imagen:
-#      Todo se mide SOLO DENTRO DEL EMBRIÓN, segmentado con segmentacion.embrion_watershed (Otsu + Watershed):
-#        - Forma del embrión (área relativa al pocillo, circularidad, solidez, excentricidad)
-#        - Intensidad (media, desvío, asimetría, curtosis)
-#        - Densidad de bordes (Canny): más células -> más membranas internas
-#        - Textura GLCM (contraste, homogeneidad, energía, correlación, entropía) a 3 distancias,
-#          sobre el cuadrado inscripto en el embrión
-#   4. Random Forest, con hiperparámetros elegidos por validación cruzada de 5 folds sobre train.
-#      Se guarda en modelos/random_forest_2vs4.joblib.
-
 #Este archivo solo ENTRENA (con las imágenes de train)
-
 import time #para medir cuanto tarda
 from pathlib import Path
 import joblib #guarda el modelo entrenado en disco
@@ -41,7 +25,7 @@ RUTA_MODELO = CARPETA_MODELOS / "random_forest_2_4_8.joblib" #donde se guarda el
 CLASES = ["2cell", "4cell", "8cell"]      # mismas clases que la ResNet50
 SEMILLA = 42 #fija al azar, asi cada corrida da exactamente lo mismo. Cualquier numero fijo sirve, usamos 42 porque es el que usamos en la CNN
 
-NIVELES_GLCM = 16  #justificado en el TP, 32 es mucho y 8 es poco
+NIVELES_GLCM = 16  #para que no sea de 256 x 256 porque es demasiado grande
 DISTANCIAS_GLCM = [1, 3, 6] #cubre tres escalas de textura 
 ANGULOS_GLCM = [0, np.pi / 4, np.pi / 2, 3 * np.pi / 4]   #se promedian: no depende de cómo esté girado
 SIGMA_CANNY = 1.5 #canny primero suaviza con una gaussiana de ese sigma. 1,5 ignora el ruido y la granularidad fina del citoplasma pero se conservan las membranas
@@ -49,12 +33,8 @@ AREA_MINIMA_EMBRION = 2000      #en píxeles: si la segmentación da menos, se c
 
 
 # 1.Características
-def segmentar_embrion(imagen_pre, mascara):
-    #Máscara del embrión con la segmentación del trabajo (segmentacion.embrion_watershed: Otsu sobre el mapa
-    #de desvío + Watershed). Si falla o da algo muy chico, se usa un disco en el centro del pocillo con la mitad
-    #de su radio, para no perder la imagen. Esto se decidio porque el embrion suele estar mas o menos centrado en el pocillo y ocupar una fraccion parecida
-    #Devuelve (mascara_embrion, segmentacion_ok).
-  
+def segmentar_embrion(imagen_pre, mascara): 
+    #usa Ostu + watershed para ubicar correctamente el embrión
     try:
         embrion = segmentacion.embrion_watershed(imagen_pre, mascara)
         if embrion.sum() >= AREA_MINIMA_EMBRION:
@@ -70,9 +50,7 @@ def segmentar_embrion(imagen_pre, mascara):
 
 
 def recorte_inscripto(imagen, mascara):
-    #Cuadrado más grande que cabe entero dentro del embrión, centrado en su punto más interno
-    #(el más lejano al borde). No incluye fondo ni zona pelúcida: la GLCM mide solo la textura de las células.
-   
+    #Cuadrado más grande que cabe entero dentro del embrión, centrado en su punto más interno para que la GLCM mida solo la textura de las células.
     distancia = ndimage.distance_transform_edt(mascara) #para cada pixel del embrion, da la distancia al borde mas cercano (punto mas adentro del embrion es el maximo)
     fila, col = np.unravel_index(distancia.argmax(), distancia.shape)
     medio = max(int(distancia.max() / np.sqrt(2)), 8)

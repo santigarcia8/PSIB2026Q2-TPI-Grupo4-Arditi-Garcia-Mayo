@@ -42,7 +42,7 @@ def clasificar_test(guardado):
     df = df.iloc[orden].reset_index(drop=True)
 
     #selecciona las 24 caracteristicas en el mismo orden que en el entrenamiento
-    #se clasifica las 200 de una vez y devuelve una matriz de 200 x 2, con la probabilidad de clase para cada imagen
+    #se clasifica las 300 de una vez y devuelve una matriz de 300 x 3, con la probabilidad de clase para cada imagen
     #esa probabilidad es la fraccion de arboles del random forest que votaron por cada clase
     probabilidades = modelo.predict_proba(df[columnas].to_numpy()) 
     resultados = pd.DataFrame({

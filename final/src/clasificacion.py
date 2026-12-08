@@ -27,11 +27,11 @@ DESVIO = 0.2379
 TAM_ENTRADA = 224   # tamaño de entrada de la ResNet50
 BATCH = 32          # cuántas imágenes se pasan juntas por la red
 
-# Misma semilla que el Random Forest (entrenar_ml.SEMILLA): con la misma semilla y el mismo listado de imágenes,
+# Misma semilla que el Random Forest: con la misma semilla y el mismo listado de imágenes,
 # el número de cada imagen de test es el mismo en los dos modelos.
 SEMILLA = 42
 
-# El dataset está en ../data/HumanEmbryo2.0/<clase>/<train|test>/*.png, al lado de la carpeta final (igual que en entrenar_ml.py)
+# El dataset está en ../data/HumanEmbryo2.0/<clase>/<train|test>/*.png, al lado de la carpeta final
 CARPETA_DATOS = Path(__file__).resolve().parent.parent.parent / "data" / "HumanEmbryo2.0"
 CARPETA_RESULTADOS = visualizacion.CARPETA_RESULTADOS / "cnn"
 # Las imágenes de test ya preprocesadas se guardan acá, para no repetir el preprocesamiento (lento) en cada corrida.
@@ -42,7 +42,6 @@ CARPETA_PREPROCESADAS = CARPETA_RESULTADOS / "test_preprocesado"
 # 1. Modelo
 def cargar_modelo():
     #Arma la ResNet50 con la misma arquitectura del entrenamiento y le carga los pesos entrenados.
-    #weights=None: no hace falta bajar los pesos de ImageNet, se pisan con los nuestros.
     modelo = models.resnet50(weights=None)
     modelo.fc = nn.Linear(modelo.fc.in_features, len(CLASES))   # última capa: 2048 -> 3 clases
     modelo.load_state_dict(torch.load(RUTA_PESOS, map_location="cpu"))   # map_location: funciona sin GPU
@@ -81,7 +80,7 @@ def ruta_preprocesada(ruta):
 
 def _preprocesar_y_guardar(ruta):
     #Preprocesa una imagen con el preprocesamiento del repo y la guarda como PNG de 8 bits, que es el formato
-    #con el que se entrenó la red (el notebook hizo lo mismo con preprocesar_dataset). Si ya existe, la saltea.
+    #con el que se entrenó la red. Si ya existe, la saltea.
     destino = ruta_preprocesada(ruta)
     if not destino.exists():
         imagen_pre, _ = preprocesamiento.preprocesar(carga.cargar_imagen(ruta))
@@ -101,7 +100,7 @@ def preprocesar_test(lista):
 def clasificar_test(modelo, lista):
     #Pasa las imágenes de test por la red, de a lotes. La red da un puntaje por clase y softmax los convierte
     #en probabilidades que suman 1. Devuelve un DataFrame en el orden mezclado: numero (1 a N), archivo,
-    #clase real, predicción, probabilidades y si acertó (el mismo formato que el del Random Forest).
+    #clase real, predicción, probabilidades y si acertó
     transformacion = armar_transformacion()
     probabilidades = []
     with torch.no_grad():   # no se entrena: no hacen falta gradientes
